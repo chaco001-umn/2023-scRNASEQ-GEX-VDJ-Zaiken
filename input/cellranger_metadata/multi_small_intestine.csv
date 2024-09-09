@@ -1,0 +1,15 @@
+[gene-expression]
+reference,/home/umgc/public/bin/cellranger/refdata/refdata-gex-mm10-2020-A/
+create-bam,false
+
+[vdj]
+reference,/home/umgc/public/bin/cellranger/refdata/refdata-cellranger-vdj-GRCm38-alts-ensembl-7.0.0/
+
+[libraries]
+fastqs,fastq_id,feature_types
+/home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/input/FASTQs/Blazar_Project_020/,Blazar_020_Small_intestine_GEX_FL,Gene Expression
+/home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/input/FASTQs/Blazar_Project_020-FB/,Blazar_020_Small_intestine_FB_FL,Custom
+/home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/input/FASTQs/TCR/Blazar_Project_020,Blazar_020_Small_intestine_TCR,VDJ
+
+[feature]
+reference,/home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/input/cellranger_metadata/multi_features_colon.csv
