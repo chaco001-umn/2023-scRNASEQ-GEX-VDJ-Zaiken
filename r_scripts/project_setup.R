@@ -1,0 +1,21 @@
+.libPaths("./software/R_4.4/")
+reinstall = FALSE
+if (reinstall){
+  install.packages("renv")
+  renv::init(bioconductor = TRUE)
+  install.packages("Seurat")
+  renv::install("devtools")
+  BiocManager::install("DropletUtils")
+  BiocManager::install("demuxmix")
+  devtools::install_github(repo = 'bimberlab/cellhashR', 
+                           ref = 'master', dependencies = TRUE, upgrade = 'always')
+  renv::install("readr")
+  renv::install("ggplot2")
+  renv::install("kableExtra")
+  renv::install("webshot2")
+  renv::remove("preprocessCore")
+  devtools::install_github('bmbolstad/preprocessCore', dependencies = T, 
+                           upgrade = 'always', configure.args = '--disable-threading')
+  renv::install("pheatmap")
+}
+
