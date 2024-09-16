@@ -1,0 +1,215 @@
+---
+title: "cellranger and cellhashR"
+author: "Jeremy Chacón"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    toc_depth: 3
+    number_sections: true
+    theme: lumen
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warnings = FALSE)
+library(dplyr)
+library(readr)
+```
+
+# Overview
+
+1. **method** cellranger multi was run on each library
+2. **method** subsequently, cellhashR was run on the output from cellranger multi Custom feature_type
+3. **result** GEX data quality for small intestine is poor; colon is middling
+4. **result** VDJ data quality is low except for liver
+5. **question** re-run VDJ by itself? what are the expectations for VDJ for these samples?
+
+
+# cellranger
+
+**Note 1:** *cellranger multi was run to co-call cells across GEX and VDJ*
+
+**Note 2:** *ADK data AND HTO data are in the same fastqs, meaning they can't be separated until downstream and are both put into the 'custom' list:*
+
+**features.csv supplied to multi:**
+```{r, echo = FALSE}
+features = "../input/cellranger_metadata/multi_features_colon.csv"
+features = readr::read_csv(features)
+kableExtra::kable_classic(
+  kableExtra::kable(features), full_width = FALSE, bootstrap_options = c("condensed"),html_font = "Courier"
+)
+
+```
+
+**cellranger report links**
+
+**Note 1:** *to view these, download them then re-open (otherwise you will view the raw html)*
+
+**Note 2:** *you need to be on the VPN to access these*
+
+1. [colon](https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/output/cellranger_multi/colon/outs/per_sample_outs/colon/web_summary_colon.html)
+
+2. [liver](https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/output/cellranger_multi/liver/outs/per_sample_outs/liver/web_summary_liver.html)
+
+3. [small intestine](https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/output/cellranger_multi/small_intestine/outs/per_sample_outs/small_intestine/web_summary_small_intestine.html)
+
+4. [spleen](https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/output/cellranger_multi/spleen/outs/per_sample_outs/spleen/web_summary_spleen.html)
+
+**Errors from cellranger:** *note: values corresponding to these errors are in the subsequent tables.*
+
+1. Colon VDJ: Zero median TRA UMIs / cell (ideal > 0); low fraction cells with productive spanning reads (25%, ideal > 30%); low fraction reads mapping to any VDJ gene (18%, ideal > 50%); low fraction valid barcodes (75%, ideal > 85%, suggests low quality R1)
+
+2. Small intestine VDJ: low fraction reads mapping to any VDJ gene (28%, ideal > 50%); low fraction valid barcodes (75%, ideal > 85%, suggests low quality R1)
+
+3. Spleen VDJ: Zero median TRA UMIs / cell (ideal > 0); low fraction reads mapping to any VDJ gene (21%, ideal > 30%); low fraction valid barcodes (78%, ideal > 85%, suggests low quality R1)
+
+**Take-home: Consider dropping VDJ analysis from colon and spleen, possibly also small intestine**
+
+**Alternative: Consider trying cellranger vdj by itself to see whether more cells are recovered, then analyze them separately**
+
+Below are the critical pieces of information compiled into tables. There are two tables per library type--one focused on the library as a whole, one focused at the cells level.
+
+## library-focused tables {.tabset}
+
+
+### GEX
+
+![](../output/plots/cellranger_GEX_library_stats_table.png)
+
+
+### Custom (HTO and ADK)
+
+![](../output/plots/cellranger_Custom_library_stats_table.png)
+
+### VDJ
+
+![](../output/plots/cellranger_VDJ_library_stats_table.png)
+
+## cells-focused tables {.tabset}
+
+### GEX
+
+![](../output/plots/cellranger_GEX_cells_stats_table.png)
+
+
+### Custom (HTO and ADK)
+
+![](../output/plots/cellranger_Custom_cells_stats_table.png)
+
+### VDJ
+
+![](../output/plots/cellranger_VDJ_cells_stats_table.png)
+
+# cellHashR
+
+The next step was to demultiplex the samples based upon HTO tags. This could not be done within seurat because it cannot "whitelist" a subset of tags (and therefore could not exclude ADK tags). Luckily, cellhashR does allow a whitelist:
+
+```{r cellhashr_code1, echo = TRUE, eval = FALSE}
+sample_barcodes = c("TotalSeq-C0301", "TotalSeq-C0302", "TotalSeq-C0303", "TotalSeq-C0304", 
+"TotalSeq-C0305", "TotalSeq-C0306", "TotalSeq-C0307", "TotalSeq-C0308")
+cellhashR::ProcessCountMatrix(rawCountData = matrices_dirs[["spleen"]],
+                                             barcodeWhitelist =sample_barcodes,
+                                             minCountPerCell = 5,
+                                             metricsFile = outfile("_QC_metrics.txt",tissue),
+                                             datatypeName = "Custom",
+                                             doPlot = TRUE)
+
+```
+
+**demultiplexing**
+
+- cellHashR was run with five demultiplexing algorithms (htodemux, bff_raw, bff_cluster, multiseq, gmm_dexum)
+
+- maximumDoubletRate needed to be increased beyond suggested max of 0.2
+
+- bff_raw was discluded for generating consensus because it looked the most different
+
+- heatmaps suggest some poor specific samples, and (at least one) poor specific tissue (small_intestine)
+
+- **by default**, consensus is the consensus of non-negative calls. Since bff_cluster returns the fewest non-negative calls, the consensus largely aligns with bff_cluster. 
+
+```{r cellhashr_code2, echo = TRUE, eval = FALSE}
+GenerateCellHashingCalls(barcodeMatrix = hto_per_tissue[[tissue]], 
+               methods = methods, 
+               methodsForConsensus = methods[methods != "bff_raw"],
+               metricsFile = outfile("_cellhashing_metrics.txt",tissue),
+               bff_cluster.doublet_thresh=0.05,
+               bff_cluster.neg_thresh=0.05,
+               bff_cluster.dist_frac=0.1,
+               maxAllowableDoubletRate = 0.35)
+```
+
+
+**What follows are tables of the calling counts and rates per method, and heatmaps of the counts per cell and the call per method.**
+
+## cellHashR results {.tabset}
+
+**Summary: all tissues consensus cell counts**
+
+```{r cellcounts_hashr}
+readr::read_csv("../output/plots/cellhashR/all_tissues_cells_per_sample.csv") %>%
+  kableExtra::kable() %>%
+  kableExtra::kable_classic(html_font = "Courier")
+
+```
+
+**Per-tissue results**
+
+### colon
+
+**Concern:** One GVHD sample (TotalSeq-C0307) has high counts across the board. Could consider discarding. 
+
+```{r colon_hashr}
+readr::read_csv("../output/plots/cellhashR/colon_cellhashing_summary_table.csv") %>%
+  kableExtra::kable() %>%
+  kableExtra::kable_classic(html_font = "Courier")
+
+```
+
+![](../output/plots/cellhashR/colon_call_heatmap.png)
+
+### liver
+
+```{r liver_hashr}
+readr::read_csv("../output/plots/cellhashR/liver_cellhashing_summary_table.csv") %>%
+  kableExtra::kable() %>%
+  kableExtra::kable_classic(html_font = "Courier")
+
+```
+
+![](../output/plots/cellhashR/liver_call_heatmap.png)
+
+### small_intestine
+
+**Concern:** Extreme discordance. Consider dropping tissue. 
+
+
+```{r small_intestine_hashr}
+readr::read_csv("../output/plots/cellhashR/small_intestine_cellhashing_summary_table.csv") %>%
+  kableExtra::kable() %>%
+  kableExtra::kable_classic(html_font = "Courier")
+
+```
+
+![](../output/plots/cellhashR/small_intestine_call_heatmap.png)
+
+### spleen
+
+```{r spleen_hashr}
+readr::read_csv("../output/plots/cellhashR/spleen_cellhashing_summary_table.csv") %>%
+  kableExtra::kable() %>%
+  kableExtra::kable_classic(html_font = "Courier")
+
+```
+
+![](../output/plots/cellhashR/spleen_call_heatmap.png)
+
+```{r rendering, include = FALSE,eval=FALSE,}
+
+rmarkdown::render(input = "/panfs/jay/groups/21/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/r_scripts/cellranger_and_cellhashr.Rmd",
+                  output_format = "html_document",
+                  output_file = "cellranger_and_cellhashr.html",
+                  output_dir = "/panfs/jay/groups/21/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/output/reports/")
+```
