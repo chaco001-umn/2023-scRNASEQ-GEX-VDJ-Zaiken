@@ -17,5 +17,6 @@ if (reinstall){
   devtools::install_github('bmbolstad/preprocessCore', dependencies = T, 
                            upgrade = 'always', configure.args = '--disable-threading')
   renv::install("pheatmap")
+  renv::install("ggbeeswarm")
 }
 

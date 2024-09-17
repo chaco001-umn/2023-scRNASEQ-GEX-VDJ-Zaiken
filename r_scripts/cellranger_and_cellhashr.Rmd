@@ -27,7 +27,19 @@ library(readr)
 5. **question** re-run VDJ by itself? what are the expectations for VDJ for these samples?
 
 
-# cellranger
+# methods files
+
+0. umn github: https://github.umn.edu/chaco001/zaiken_singlecell_GEX_VDJ_FB
+
+1. cellranger scripts: https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/scripts
+
+2. cellranger analysis: https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/r_scripts/compile_cellranger_metrics.R
+
+3. cellHashR analysis: https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/r_scripts/cellhashR_per_tissue.R
+
+4. output: https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/output
+
+# cellranger analysis
 
 **Note 1:** *cellranger multi was run to co-call cells across GEX and VDJ*
 
@@ -144,6 +156,8 @@ GenerateCellHashingCalls(barcodeMatrix = hto_per_tissue[[tissue]],
 
 **What follows are tables of the calling counts and rates per method, and heatmaps of the counts per cell and the call per method.**
 
+**Note:** The consensus calling for small_intestine, and to a degree colon, was poor when using all callers, so a second consensus was done for these tissues and is below the primary results.
+
 ## cellHashR results {.tabset}
 
 **Summary: all tissues consensus cell counts**
@@ -205,6 +219,46 @@ readr::read_csv("../output/plots/cellhashR/spleen_cellhashing_summary_table.csv"
 ```
 
 ![](../output/plots/cellhashR/spleen_call_heatmap.png)
+
+
+## cellHashR fewer callers results (colon and small_intestine) {.tabset}
+
+In these plots, only "htodemux", "gmm_demux", and "multiseq" were used. For colon, another pass with only "gmm_demux" was used. 
+
+**Summary: consensus cell counts**
+
+```{r cellcountsfewer_hashr}
+readr::read_csv("../output/plots/cellhashR/all_tissues_fewer_methods_cells_per_sample.csv") %>%
+    rbind(
+    readr::read_csv("../output/plots/cellhashR/all_tissues_gmm_demux_cells_per_sample.csv") %>%
+      mutate(tissue = ifelse(tissue == "colon", "colon_gmm_demux_only"))) %>%
+   rbind(
+    readr::read_csv("../output/plots/cellhashR/all_tissues_bff_cluster_cells_per_sample.csv") %>%
+      mutate(tissue = ifelse(tissue == "colon", "colon_bff_cluser_only"))) %>%
+  kableExtra::kable() %>%
+  kableExtra::kable_classic(html_font = "Courier") 
+
+```
+
+**Per-tissue results**
+
+### colon
+
+![](../output/plots/cellhashR/colon_fewer_methods_call_heatmap.png)
+
+### small_intestine
+
+
+![](../output/plots/cellhashR/small_intestine_fewer_methods_call_heatmap.png)
+
+### colon gmm_demux only
+
+![](../output/plots/cellhashR/colon_gmm_demux_call_heatmap.png)
+
+### colon bff_cluster only 
+
+![](../output/plots/cellhashR/colon_bff_cluster_call_heatmap.png)
+
 
 ```{r rendering, include = FALSE,eval=FALSE,}
 

@@ -108,13 +108,168 @@ lapply(tissues,
   pivot_wider(names_from = consensuscall, values_from = n) %>%
   readr::write_csv(file = outfile("_cells_per_sample.csv", "all_tissues"))
 
+###
+# FEWER CALLER SECTION
+##
 
-# I'd like to repeat the previous but only look at the discordant calls
-# to dig in there.  need to work on this to sort by the remainer callers calls
-phm = make_pheatmap(hto_calls_per_tissue[[tissue]], hto_per_tissue[[tissue]],
-                    discordant_only = TRUE)
-ggsave(outfile("_discordantcall_heatmap.pdf", tissue),
-       plot = phm,width = 5, height = 7)
+### NOW, repeat consensus calling for colon and small intestine but with different callers
+hto_calls_per_tissue = (
+  sapply(c("colon", "small_intestine"),
+         FUN = function(tissue){
+           methods = c("htodemux","gmm_demux", "multiseq")
+           pdf(outfile("_fewer_methods_cellhashing_plots.pdf", tissue),h=6,w=7)
+           tmp = GenerateCellHashingCalls(barcodeMatrix = hto_per_tissue[[tissue]], 
+                                          methods = methods, 
+                                          metricsFile = outfile("_fewer_methods_cellhashing_metrics.txt",tissue),
+                                          bff_cluster.doublet_thresh=0.05,
+                                          bff_cluster.neg_thresh=0.05,
+                                          bff_cluster.dist_frac=0.1,
+                                          maxAllowableDoubletRate = 0.35) # high in colon (0.23), higher in liver (0.28), highest in GMM_demux spleen (0.33)
+           dev.off()
+           tmp
+         }, USE.NAMES = TRUE, simplify = FALSE))
 
 
-#### callers that don't work: demuxem, demuxmix, dropletutils
+# save the barcode-level results
+sapply(c("colon","small_intestine"),
+       FUN = function(tissue){
+         write.table(hto_calls_per_tissue[[tissue]], 
+                     file = outfile("_fewer_methods_cellhashr_results.txt", tissue), 
+                     sep = '\t', row.names = FALSE, quote = FALSE)
+         
+       })
+
+# heatmaps
+lapply(c("colon","small_intestine"),
+       FUN = function(tissue){
+         phm = make_pheatmap(hto_calls_per_tissue[[tissue]],hto_per_tissue[[tissue]])
+         
+         ggsave(outfile("_fewer_methods_call_heatmap.pdf", tissue),
+                plot = phm,width = 5, height = 7)
+         ggsave(outfile("_fewer_methods_call_heatmap.png", tissue),
+                plot = phm,dpi = 300, width = 5, height = 7)
+       })
+
+# cells per samples
+lapply(c("colon", "small_intestine"),
+       FUN = function(tissue){
+         tmp = readr::read_table(outfile("_fewer_methods_cellhashr_results.txt",tissue)) %>%
+           filter(consensuscall.global == "Singlet") %>%
+           group_by(consensuscall) %>%
+           summarize(n = n()) %>%
+           mutate(tissue = tissue)
+       }) %>%
+  do.call(rbind, .) %>%
+  pivot_wider(names_from = consensuscall, values_from = n) %>%
+  readr::write_csv(file = outfile("_fewer_methods_cells_per_sample.csv", "all_tissues"))
+
+
+#####
+# JUST GMM_DEMUX ON COLON
+#####
+
+hto_calls_per_tissue = (
+  sapply(c("colon"),
+         FUN = function(tissue){
+           methods = c("gmm_demux")
+           pdf(outfile("_gmm_demux_cellhashing_plots.pdf", tissue),h=6,w=7)
+           tmp = GenerateCellHashingCalls(barcodeMatrix = hto_per_tissue[[tissue]], 
+                                          methods = methods, 
+                                          metricsFile = outfile("_gmm_demux_cellhashing_metrics.txt",tissue),
+                                          bff_cluster.doublet_thresh=0.05,
+                                          bff_cluster.neg_thresh=0.05,
+                                          bff_cluster.dist_frac=0.1,
+                                          maxAllowableDoubletRate = 0.35) # high in colon (0.23), higher in liver (0.28), highest in GMM_demux spleen (0.33)
+           dev.off()
+           tmp
+         }, USE.NAMES = TRUE, simplify = FALSE))
+
+
+# save the barcode-level results
+sapply(c("colon"),
+       FUN = function(tissue){
+         write.table(hto_calls_per_tissue[[tissue]], 
+                     file = outfile("_gmm_demux_cellhashr_results.txt", tissue), 
+                     sep = '\t', row.names = FALSE, quote = FALSE)
+         
+       })
+
+# heatmaps
+lapply(c("colon"),
+       FUN = function(tissue){
+         phm = make_pheatmap(hto_calls_per_tissue[[tissue]],hto_per_tissue[[tissue]])
+         
+         ggsave(outfile("_gmm_demux_call_heatmap.pdf", tissue),
+                plot = phm,width = 5, height = 7)
+         ggsave(outfile("_gmm_demux_call_heatmap.png", tissue),
+                plot = phm,dpi = 300, width = 5, height = 7)
+       })
+
+# cells per samples
+lapply(c("colon"),
+       FUN = function(tissue){
+         tmp = readr::read_table(outfile("_gmm_demux_cellhashr_results.txt",tissue)) %>%
+           filter(consensuscall.global == "Singlet") %>%
+           group_by(consensuscall) %>%
+           summarize(n = n()) %>%
+           mutate(tissue = tissue)
+       }) %>%
+  do.call(rbind, .) %>%
+  pivot_wider(names_from = consensuscall, values_from = n) %>%
+  readr::write_csv(file = outfile("_gmm_demux_cells_per_sample.csv", "all_tissues"))
+
+#####
+# JUST BFF_CLUSTER ON COLON
+#####
+
+hto_calls_per_tissue = (
+  sapply(c("colon"),
+         FUN = function(tissue){
+           methods = c("bff_cluster")
+           pdf(outfile("_bff_cluster_cellhashing_plots.pdf", tissue),h=6,w=7)
+           tmp = GenerateCellHashingCalls(barcodeMatrix = hto_per_tissue[[tissue]], 
+                                          methods = methods, 
+                                          metricsFile = outfile("_bff_cluster_cellhashing_metrics.txt",tissue),
+                                          bff_cluster.doublet_thresh=0.05,
+                                          bff_cluster.neg_thresh=0.05,
+                                          bff_cluster.dist_frac=0.1,
+                                          maxAllowableDoubletRate = 0.35) # high in colon (0.23), higher in liver (0.28), highest in GMM_demux spleen (0.33)
+           dev.off()
+           tmp
+         }, USE.NAMES = TRUE, simplify = FALSE))
+
+
+# save the barcode-level results
+sapply(c("colon"),
+       FUN = function(tissue){
+         write.table(hto_calls_per_tissue[[tissue]], 
+                     file = outfile("_bff_cluster_cellhashr_results.txt", tissue), 
+                     sep = '\t', row.names = FALSE, quote = FALSE)
+         
+       })
+
+# heatmaps
+lapply(c("colon"),
+       FUN = function(tissue){
+         phm = make_pheatmap(hto_calls_per_tissue[[tissue]],hto_per_tissue[[tissue]])
+         
+         ggsave(outfile("_bff_cluster_call_heatmap.pdf", tissue),
+                plot = phm,width = 5, height = 7)
+         ggsave(outfile("_bff_cluster_call_heatmap.png", tissue),
+                plot = phm,dpi = 300, width = 5, height = 7)
+       })
+
+# cells per samples
+lapply(c("colon"),
+       FUN = function(tissue){
+         tmp = readr::read_table(outfile("_bff_cluster_cellhashr_results.txt",tissue)) %>%
+           filter(consensuscall.global == "Singlet") %>%
+           group_by(consensuscall) %>%
+           summarize(n = n()) %>%
+           mutate(tissue = tissue)
+       }) %>%
+  do.call(rbind, .) %>%
+  pivot_wider(names_from = consensuscall, values_from = n) %>%
+  readr::write_csv(file = outfile("_bff_cluster_cells_per_sample.csv", "all_tissues"))
+
+
