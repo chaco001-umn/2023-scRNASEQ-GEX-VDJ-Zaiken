@@ -9,7 +9,7 @@ library(pheatmap)
 library(ggplot2)
 source("./r_scripts/functions_and_constants.R")
 dir.create(outfile("cellhashR"),showWarnings = FALSE)
-outfile = function(file_name, tissue, output_dir = "./output/plots/cellhashR/"){
+outfile = function(file_name, tissue, output_dir = "./output/plots_and_tables/cellhashR/"){
   paste0(output_dir,  tissue, file_name)
 }
 reticulate::use_condaenv("/home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/software/cellhashr")

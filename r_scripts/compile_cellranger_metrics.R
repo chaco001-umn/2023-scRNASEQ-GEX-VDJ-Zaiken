@@ -31,7 +31,7 @@ results %>%
               values_from = "Metric Value") %>%
   kableExtra::kable() %>%
   kableExtra::kable_classic() %>%
-  kableExtra::save_kable("./output/plots/cellranger_GEX_library_stats_table.pdf")
+  kableExtra::save_kable("./output/plots_and_tables/cellranger/cellranger_GEX_library_stats_table.pdf")
 
 # save pretty table of cells stats for each tissue (GEX)
 results %>%
@@ -43,7 +43,7 @@ results %>%
               values_from = "Metric Value") %>%
   kableExtra::kable() %>%
   kableExtra::kable_classic() %>%
-  kableExtra::save_kable("./output/plots/cellranger_GEX_cells_stats_table.pdf")
+  kableExtra::save_kable("./output/plots_and_tables/cellranger/cellranger_GEX_cells_stats_table.pdf")
 
 
 # save pretty table of library stats for each tissue (Custom)
@@ -57,7 +57,7 @@ results %>%
               values_from = "Metric Value") %>%
   kableExtra::kable() %>%
   kableExtra::kable_classic() %>%
-  kableExtra::save_kable("./output/plots/cellranger_Custom_library_stats_table.pdf")
+  kableExtra::save_kable("./output/plots_and_tables/cellranger/cellranger_Custom_library_stats_table.pdf")
 
 # save pretty table of cells stats for each tissue (Custom)
 results %>%
@@ -69,7 +69,7 @@ results %>%
               values_from = "Metric Value") %>%
   kableExtra::kable() %>%
   kableExtra::kable_classic() %>%
-  kableExtra::save_kable("./output/plots/cellranger_Custom_cells_stats_table.pdf")
+  kableExtra::save_kable("./output/plots_and_tables/cellranger/cellranger_Custom_cells_stats_table.pdf")
 
 
 # save pretty table of library stats for each tissue (VDJ)
@@ -83,7 +83,7 @@ results %>%
               values_from = "Metric Value") %>%
   kableExtra::kable() %>%
   kableExtra::kable_classic() %>%
-  kableExtra::save_kable("./output/plots/cellranger_VDJ_library_stats_table.pdf")
+  kableExtra::save_kable("./output/plots_and_tables/cellranger/cellranger_VDJ_library_stats_table.pdf")
 
 # save pretty table of cells stats for each tissue (Custom)
 results %>%
@@ -95,7 +95,7 @@ results %>%
               values_from = "Metric Value") %>%
   kableExtra::kable() %>%
   kableExtra::kable_classic() %>%
-  kableExtra::save_kable("./output/plots/cellranger_VDJ_cells_stats_table.pdf")
+  kableExtra::save_kable("./output/plots_and_tables/cellranger/cellranger_VDJ_cells_stats_table.pdf")
 
 
 
