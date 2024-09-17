@@ -17,5 +17,13 @@ Cellranger multi was used for the multiplexed samples, because it claims to bett
 The feature and library information for the cellranger runs is in ./input/cellranger_metadata as csv files. Each run required a "multi config csv" which is present for each tissue type ("multi_[tissue name].csv"). Additionally, each run required a feature csv, but since this was the same information for each tissue type, I only made one ("multi_features_colon.csv.)
 The slurm scripts that ran cellranger are in ./scripts, and are called "cellranger_multi_[tissue name].sh". Each was submitted independenly. 
 
+### R analysis
+
+1. project dependencies are in project_setup.R
+2. cellranger metrics were compiled in compile_cellranger_metrics.R
+3. demultiplexing with cellhashR was done in cellhashR_per_tissue.R
+
+Helper functions and whatnot (including a useful way to make a heatmap of all cellhashR results) is in functions_and_constants.R
+
 
 
