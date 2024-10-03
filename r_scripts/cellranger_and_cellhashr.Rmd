@@ -29,6 +29,8 @@ library(readr)
 
 # methods files
 
+**Note:** need to be on VPN. Please let me know if you get permissions issues. 
+
 0. umn github: https://github.umn.edu/chaco001/zaiken_singlecell_GEX_VDJ_FB
 
 1. cellranger scripts: https://ondemand.msi.umn.edu/pun/sys/dashboard/files/fs//home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/scripts
@@ -259,6 +261,42 @@ readr::read_csv("../output/plots_and_tables/cellhashR/all_tissues_fewer_methods_
 
 ![](../output/plots_and_tables/cellhashR/colon_bff_cluster_call_heatmap.png)
 
+# seurat QC (features, counts, mito, ribo)
+
+Seurat objects were made from the counts data, which immediately generates some QC information such as features and counts per cell. 
+
+The samples were demultiplexed in colon, liver, and spleen using the consensus of the four methods (htodemux, gmm_demux, multiseq, bff_cluster). For small_intestine, the samples were demultiplexed using the consensus of (hto_demox, gmm_demux, multiseq). 
+
+Per-demultiplexed sample, the percent mitochondrial and ribosomal expression was calculated on the raw counts using a pattern search on the gene names:
+
+```{r calc_mitoribo, echo = TRUE, eval = FALSE}
+  seurats[[tissue]] = PercentageFeatureSet(seurats[[tissue]], pattern = "^mt-", col.name="percent_mito") 
+  seurats[[tissue]] = PercentageFeatureSet(seurats[[tissue]],"^Rp[sl]", col.name = "percent_ribo")
+```
+
+Below are plots showing the distribution of the four most critical QC metrics, and a tentative threshold, for each tissue. 
+
+
+
+## QC violin plots {.tabset}
+
+### colon
+
+![](../output/plots_and_tables/seurat_QC/colon_QC_violin.png)
+
+### liver
+
+![](../output/plots_and_tables/seurat_QC/liver_QC_violin.png)
+
+### small_intestine
+
+![](../output/plots_and_tables/seurat_QC/small_intestine_QC_violin.png)
+
+### spleen
+
+**Note:** interesting treatment-level difference in % ribosomal
+
+![](../output/plots_and_tables/seurat_QC/spleen_QC_violin.png)
 
 ```{r rendering, include = FALSE,eval=FALSE,}
 
