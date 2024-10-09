@@ -18,5 +18,14 @@ if (reinstall){
                            upgrade = 'always', configure.args = '--disable-threading')
   renv::install("pheatmap")
   renv::install("ggbeeswarm")
+  renv::install("glmGamPoi")
+  
+  library("reticulate")
+  reticulate::use_condaenv("/home/blazpano/shared/RI_Analysis/Project_020_GVHD_By_Organ/software/cellhashr")
+  reticulate::py_config()
+  py_install("python-igraph")
+  py_install("leidenalg", forge = TRUE)
+  
+  devtools::install_github('immunogenomics/presto')
 }
 

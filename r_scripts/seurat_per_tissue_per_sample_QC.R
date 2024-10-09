@@ -19,7 +19,6 @@ raw_counts = sapply(tissues,
                        Read10X(matrices_dirs[[tissue]]) 
                      }, USE.NAMES = TRUE,simplify = FALSE)
 
-names(raw_counts[["colon"]])
 # [1] "Gene Expression" "Custom"
 # vdj data will need to be added separately
 
@@ -48,9 +47,6 @@ for (tissue in tissues){
 ######
 for (tissue in tissues){
   cellhashr_results_file = paste0("./output/plots_and_tables/cellhashR/", tissue, "_cellhashr_results.txt")
-  if (tissue == "small_intestine"){
-    cellhashr_results_file = paste0("./output/plots_and_tables/cellhashR/", tissue, "_fewer_methods_cellhashr_results.txt")
-  }
   df = readr::read_table(cellhashr_results_file)
   
   ## seurat adds a "-#" prefix for each capture cell. There is only 1, so we just add 1 here too. 
@@ -162,12 +158,25 @@ for (tissue in tissues){
          plot = plt, width = 8, height = 6)  
 }
 
-# 
-# # Change the object identity to "HTO_classification_global" to filter out doublets and negatives
-# Idents(s1) <- "consensuscall.global"
-# s1_clean <- subset(s1,idents = "Singlet")
-# 
-# 
-# s1 <- subset(s1, subset =  percent.mt < 15 & nFeature_RNA > 200 & nCount_RNA > 1000)
-# 
+# filter out to singlets, then filter on features
+for (tissue in tissues){
+  Idents(seurats[[tissue]] ) = "consensuscall.global"
+  seurats[[tissue]] = subset(seurats[[tissue]],idents = "Singlet")
+  seurats[[tissue]] = subset(seurats[[tissue]], 
+                             subset =  percent_mito < 15 & nFeature_RNA > 200 & nCount_RNA > 1000)
+  
+}
 
+# save the number of cells post-filtering
+sapply(tissues, 
+       FUN = function(tissue){
+          table(seurats[[tissue]]$consensuscall)
+        },
+      simplify = TRUE) %>%
+  t() %>%
+  as.data.frame() %>%
+  tibble::rownames_to_column("tissue") %>%
+  readr::write_tsv(file = outfile("cells_per_sample_per_tissue.tsv", tissue = ""))
+
+# save the list of seurat objects
+saveRDS(seurats, file = "./output/intermediate_objects/seurats_from_seurat_per_tissue_per_sample_QC.RDS")
