@@ -1,0 +1,158 @@
+---
+title: "clustering"
+author: "Jeremy Chacón"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    toc_depth: 3
+    number_sections: true
+    theme: lumen
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(DT)
+```
+
+## Intro
+
+This report is the second report, following the report titled "cellranger_and_cellhashR.html."
+
+Demultiplexing was performed using the consensus of multiseq, htodemux, and gmm_demux, as discussed.
+
+Simple thresholds (% mito < 15, n_features > 200, n_count > 1000) were applied per-sample after demultiplexing.
+
+That resulted in the following cell counts per tissue / sample:
+
+**Note** Cell count per-sample is low in colon, small intestine. 
+
+```{r cells_per_sample}
+
+tbl = readr::read_table("../output/plots_and_tables/seurat_QC/cells_per_sample_per_tissue.tsv",)
+kableExtra::kable(tbl) %>%
+  kableExtra::kable_classic()
+```
+
+# Normalization and Dimensionality reduction {.tabset}
+
+- Normalization was performed using SCTransform using the glmGamPoi method with vst2 normalization, while regressing out percent_mito and "cell cycle score," which is the difference between the S-phase score and G2-M score. 
+
+- RunPCA was used to generate principle components on the SCTransformed data. 
+
+- Elbow plots show most variance is captured by PC 10. However, for clustering, we will use the first 50 PCs as the Satija lab suggests that more technical variation is removed when more PCs are used. 
+
+
+```{r elbows, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("## ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_elbow.png)\n\n"))
+}
+
+
+```
+
+
+
+# Clustering 
+
+- FindNeighbors and RunUMAP were applied with dims=1:50
+- FindClusters was run using algorithm 4 (leiden) and with method = "igraph"
+- 12 clustering resolutions were tested, between 0 - 1
+
+
+## UMAP by QC metric {.tabset}
+
+The first set of plots show the UMAPs for each tissue, with the major three QC variables as the color. 
+
+```{r umap_by_QC, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_umap_clusters_across_QC_features.png)\n\n"))
+}
+
+
+```
+
+## UMAP By resolution {.tabset}
+
+The next set of plots show the UMAPs for each tissue, with the cells colored by resolution.
+
+```{r umap_clusters, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_umap_clusters_across_resolutions.png)\n\n"))
+}
+
+
+```
+
+## clustree By resolution {.tabset}
+
+The next set of plots show clustree diagrams for each tissue with the sugiyama layout, meaning clusters can be compared to the numbers in the previous set of UMAP plots. 
+
+```{r clustree, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_clustree_sugiyama.png)\n\n"))
+}
+
+
+```
+
+## UMAP, cluster res = 0.5, by sample {.tabset}
+
+The next set of plots show clusters from resolution = 0.5, split by sample. The top 4 samples are controls and the bottom 4 samples are GvHD. Note that there is clear change in proportion of a couple of big clusters in each tissue. 
+
+```{r umap_by_sample, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_umap_res_0.5_across_samples.png)\n\n"))
+}
+
+
+```
+
+## FindAllMarkers {.tabset}
+
+FindAllMarkers was applied to the res=0.5 data, using the SCT assay with the wilcox test. 
+
+Here, I show the top 20 markers (ranked by avglog2FC, ranking by p-value would show a different list) for each cluster, by tissue. 
+
+```{r marker_plots, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_top20_markers.png)\n\n"))
+}
+
+
+```
+
+## ADT tags on UMAPs {.tabset}
+
+These samples included 12 CITESeq markers to aid in cell type identification. Here, I normalized these data with CLR normalization and then plotted these log-transformed data on the UMAPs produced by from the GEX data. 
+
+```{r ADT_on_umaps, results = "asis"}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, "\n\n"))
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering_and_marker_id/",
+             tissue, "_umap_with_norm_ADT.png)\n\n"))
+}
+
+
+```
