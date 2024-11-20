@@ -27,5 +27,15 @@ if (reinstall){
   py_install("leidenalg", forge = TRUE)
   
   devtools::install_github('immunogenomics/presto')
+  renv::install("openxlsx")
+  renv::install("HGNChelper")
+  renv::install("mclust")
+  renv::install("DESeq2")
+  renv::install("clusterProfiler")
+  renv::install("org.Mm.eg.db")
+  renv::install("writexl")
+  
+  renv::install("speckle")
 }
 
+renv::snapshot()

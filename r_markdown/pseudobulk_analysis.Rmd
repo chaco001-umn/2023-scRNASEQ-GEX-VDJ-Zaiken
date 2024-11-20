@@ -1,0 +1,196 @@
+---
+title: "Cell proportion and pseudobulk DEG testing in the aGVHD by Organ experiment"
+author: "Jeremy Chacón"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    toc_depth: 3
+    number_sections: true
+    theme: lumen
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(DT)
+```
+
+# Intro
+
+This report is the third report, following the report titled "clustering_and_annotation.Rmd"
+
+It contains the treatment comparisons between aGVHD vs. BMonly. Specifically, it shows which cell clusters were in different proportions between treatments, and also shows the DEGs between treatments within clusters. 
+
+**take-homes**
+
+1. clusters were relatively distinct in most tissues and a tentative resolution of 0.5 was chosen
+2. between 9-13 clusters were found in each tissue
+3. cell-level annotations from scType align with immune cell expectations
+4. cell-level annotations only partially agree with unsupervised clustering
+5. plots below facilitate comparison of cell-type predictions and findAllMarkers
+
+
+# Recap
+
+cellHashR was used for demultiplexing, then clustering was performed with a final
+resolution of 0.5, resulting in 8-13 clusters per treatment. 
+
+# Cell proportions
+
+## Proportion Methods
+
+1. The number of cells in each cluster was counted per sample. 
+2. Cell type proportions were compared between treatment's using `propeller` from `speckle`. This method is a modified t-test that takes into account cell counts and variance across clusters. 
+3. P-values were corrected for multiple comparisons with `BH` corrections. 
+
+This was done in `cell_proportions_speckle.R`
+
+## Proportion graphs {.tabset}
+
+The following tabs show the cell counts and proportions per cluster per sample. Then, the propotions of for the clusters which had differential cell proportions as determined by FDR < 0.05. 
+
+```{r proportion_graphs, results = "asis", fig.width=3}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, " {.tabset} \n\n"))
+    cat(paste0("#### Counts \n\n"))
+
+  cat(paste0("![](../output/plots_and_tables/cell_proportions/",
+             tissue, "_cellcounts_stacked.png)\n\n"))
+  
+  cat(paste0("#### Proportions \n\n"))
+
+  cat(paste0("![](../output/plots_and_tables/cell_proportions/",
+             tissue, "_cellproportions_stacked.png)\n\n"))
+    
+  cat(paste0("#### Significant Changes \n\n"))
+
+  cat(paste0("![](../output/plots_and_tables/cell_proportions/",
+             tissue, "_sigcellproportions_points.png)\n\n"))
+}
+
+
+```
+
+## Proportion statistics {.tabset}
+
+Here are the statistics on the cell cluster proportion comparison between aGVHD vs. BMOnly:
+
+```{r proportion_stats, results = "asis"}
+
+prop_stats = readRDS("../output/plots_and_tables/cell_proportions/proportion_stats.RDS")
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, " \n\n"))
+  print(
+    (kableExtra::kable(prop_stats[[tissue]]))
+    )
+  cat("\n")
+}
+
+
+```
+
+
+# Pseudobulking
+
+## Pseudobulking Methods
+
+1. The `edgeR` function `Seurat2PB` was used to generate summed pseudobulked counts matrices. 
+2. Heatmaps were generated of the pseudobulked samples to examine whether clusters / treatments segregate
+3. PCA plots were made on the pseudobulked samples per cluster to examine if treatment separation occurs
+4. edgeR was used to conduct differential expression testing, using pseudobulked samples with at least 50k reads
+5. clusterProfiler was used to apply `gseGO` to each ranked list of DGE results
+
+This was done in:
+
+`./r_scripts/do_pseudobulk.R `
+
+which used functions from `functions_and_constants.R`
+
+## Heatmaps of pseudobulked samples {.tabset}
+
+Two heatmaps were made for each set of pseudobulked samples per tissue. 
+Both began with log-transformed CPM counts. One heatmap is a sample-correlation 
+heatmap (showing R^2 values), and the other is a gene-sample heatmap, using the top
+500 most variable genes, ranked by coefficient of variation. 
+
+In addition, the first tab is a showing a UMAP with each sample visible. 
+
+```{r pseudobulked_heatmaps, results = "asis", fig.width=3}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, " {.tabset} \n\n"))
+    cat(paste0("#### UMAP \n\n"))
+
+  cat(paste0("![](../output/plots_and_tables/seurat_clustering/",
+             tissue, "_umap_res_0.5_across_samples.png)\n\n"))
+  
+  cat(paste0("#### sample correlation \n\n"))
+
+  cat(paste0("![](../output/plots_and_tables/pseudobulk/",
+             tissue, "_correlationmap.png)\n\n"))
+    cat(paste0("#### gene-sample \n\n"))
+
+  cat(paste0("![](../output/plots_and_tables/pseudobulk/",
+             tissue, "_gene_sample_heatmap.png)\n\n"))
+}
+
+
+```
+
+## Pseudobulk PCA, volcano, GSEA {.tabset}
+
+- Within each cluster PCA was performed using the samples with >= 50k reads; if a cluster is missing, then there were not at least 2 samples per treatment passing the threshold for this cluster
+- edgeR was used to test whether expression differed between aGVHD vs. BMOly
+- The signed p-value ranked list was used as input into `gseGO`. Significant enrichment was reduced using semantic similarity with `simplify`. 
+
+Graphs:
+
+Per tissue/cluster, there are four graphs shown:
+
+1. PCA of the pseudobulked samples in the cluster
+2. Volcano plot 
+3. heatmap of DEGs (with abs(log2FC) > 1 and FDR < 0.05) (top 100 genes only, by FDR)
+4. If there was significant enrichment, a ridgeplot with the top 15 genes contributing to enrichment. 
+
+```{r pseudobulked_graphs, results = "asis", fig.width=3}
+
+for (tissue in c("colon", "liver", "small_intestine", "spleen")){
+  cat(paste0("### ", tissue, " {.tabset} \n\n"))
+  
+  clusters = list.files("../output/plots_and_tables/pseudobulk/", pattern = paste0(tissue, "PCA_cluster_"))
+  clusters = stringr::str_remove(clusters, paste0(tissue, "PCA_cluster_"))
+  clusters = stringr::str_remove(clusters, ".png")
+  clusters = stringr::str_sort(clusters, numeric = TRUE)
+
+  for (cluster in clusters){
+    cat(paste0("#### cluster ", cluster, " {.tabset} \n\n"))
+
+    cat(paste0("##### PCA \n\n"))
+
+    cat(paste0("![](../output/plots_and_tables/pseudobulk/",
+             tissue, "PCA_cluster_", cluster, ".png)\n\n"))
+  
+    cat(paste0("##### Volcano \n\n"))
+
+    cat(paste0("![](../output/plots_and_tables/pseudobulk/",
+             tissue, "_volcano_cluster_", cluster, ".png)\n\n"))
+    
+    cat(paste0("##### DEG heatmap \n\n"))
+
+    cat(paste0("![](../output/plots_and_tables/pseudobulk/",
+             tissue, "_sigheatmap_cluster_", cluster, ".png)\n\n"))
+    
+    cat(paste0("##### GSEA ridgeplot \n\n"))
+
+    cat(paste0("![](../output/plots_and_tables/pseudobulk/",
+             tissue, "_gseGO_ridgeplot_", cluster, ".png)\n\n"))
+  }
+
+}
+
+
+```
