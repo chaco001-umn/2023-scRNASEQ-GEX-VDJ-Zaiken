@@ -1,0 +1,138 @@
+---
+title: "reclustering with / without ADT"
+author: "Jeremy Chacón"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    toc_depth: 3
+    number_sections: true
+    theme: lumen
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warnings = FALSE)
+library(dplyr)
+library(readr)
+```
+
+# Overview
+
+- **concern** non-immune cells are present in high frequency
+- **concern** immune genes may not be used enough in clustering
+- **method** tested effect of adding known tissue and immune markers to variable genes before clustering
+- **method** tested effect of integrating ADT tags before clustering
+- **result** Adding known immune-and-tissues-specific genes has a marginal effect on umap 
+- **result** Integrating ADT data marginally increases clustering but also spread
+- **result** adding RNA genes or ADT tags doesn't strongly influence the cluster purity
+- **recommendation** use variable + known important RNA genes during clustering but not ADT tags
+
+
+
+# Methods
+
+I'd previously seen the large fraction of epithelial, or at least non-immune, cells in multiple tissues. Furthermore, these were intermixed with other cells within clusters in the original clustering. 
+
+Because a critical step was finding variable genes to use in PCA pre-clustering, I became concerned that immune genes may not have been included despite their importance to the study. 
+
+Furthermore, since we had see important variation in the ADT data, testing the effect of including it during clustering seemed important. 
+
+
+Therefore, I repeated FindNeighbors and RunUMAP across two different factors:
+
+**For the GEX genes, I tested three gene sets as input to variablefeatures:**
+
+1) the automatically made list using variance ("variable genes")
+
+2) the variable genes, AND the genes considered important for tissue- and immune-prediction by sctype ("variable and known genes")
+
+3) only the genes known to be important for celltype prediction by sctype ("known only")
+
+**For each of the above genesets, I also tested the effect of integrating the ADT data**
+
+For integration, I used `FindMultiModalNeighbors` on the PCA reductions from the GEX and ADT data. 
+
+
+# Results
+
+## Immune / Tissue-specific genes found by FindVariableFeatures
+
+First I show a table of how many genes chosen by `FindVariableFeatures` were in the lists of important genes via `sctype`. We see that about half are missing for each tissue.
+
+The columns show:
+
+1) immune_genes: immune genes from `sctype` found via `FindVariableFeatures`
+2) immune_or_tissue_genes: immune, or tissue-specific, genes from `sctype` found via `FindVariableFeatures`
+3) immume_genes_present: immune genes found in row.names(seurat)
+4) (see 3)
+5) immune_gene_list_length: the number of important immune genes in `sctype`
+6) (see 5)
+
+```{r bloop}
+tbl = readRDS("../output/plots_and_tables/re_clustering/variable_gene_table.RDS")
+kableExtra::kable(tbl)
+```
+
+## UMAPs {.tabset}
+
+The following plots show UMAPs for the new dimensional reductions. The left group of six plots and the right group of six plots repeat the same data; the left are colored by their singleR_immgen prediction, and the right are colored by the cluster the cell was previously assigned in the original approach (which is the same as the top-left). 
+
+Within each group of six, the three rows are data from reductions using the three different variable feature lists. The top is the automatic variable features, the middle is the automatic and the known genes, and the bottom is only the known important genes. 
+
+On the left is the reduction from the GEX data alone, on the right is the reduction from the integrated GEX+ADT data. 
+
+Unfortunately, whether adding known genes, or adding ADT data, improve clustering or cell types is not obvious. There appear to be a few more clusters when ADT data are included, but they are more spread out. 
+
+
+
+```{r results="asis"}
+tissues = c("colon","liver","small_intestine","spleen")
+for (tissue in tissues){
+  cat(paste0("### ", tissue, " \n\n"))
+  cat(paste0("![](../output/plots_and_tables/re_clustering/", tissue,
+             "_umaps_RNAgenes_vs_ADTinclusion.png)\n\n"))
+  
+  
+
+}
+```
+
+
+## Stacked celltype barcharts per cluster {.tabset}
+
+The other important thing to see was whether the additional RNA genes, and/or the ADT tags, improved cell type purity per each cluster. The next bunch of plots show the cell type labels in each cluster, for five different clustering resolutions (columns), and four different clustering inputs (rows). There are three plots per tissue, one for each of the three different cell typing datasets. 
+
+What we see is twofold:
+
+1) Cell type grouping by cluster is rather robust to the data used for clustering
+
+2) It seems clear that in colon and small intestine, we can easily mark and disregard the clusters which are dominated by non-immune cells. 
+
+
+```{r results="asis"}
+tissues = c("colon","liver","small_intestine","spleen")
+for (tissue in tissues){
+  cat(paste0("### ", tissue, "{.tabset} \n\n"))
+  for (prediction in c("singleR_mousernaseq_prediction",
+                "singleR_immgen_prediction",
+                "sctype_combined_prediction")){
+      cat(paste0("#### ", prediction, "\n\n"))
+    cat(paste0("![](../output/plots_and_tables/re_clustering/", tissue,
+              "_cluster_barplot_", prediction, ".png)\n\n"))
+  }
+
+}
+```
+
+# Decisions to make:
+
+1) Whether to forcibly include immune- and tissue-specific genes during reduction / clustering
+2) Whether to include ADT data during reduction / clustering 
+3) Whether to remove non-immune cells before reduction / clustering
+
+# Recommendations
+
+1) Since non-immune cells TEND to cluster separately, keep them in then
+2) Since altering the inclusion of ADT or known genes doesn't markedly alter clustering, include known RNA genes but not ADT tags, since ADT tags tended to increase cluster spread

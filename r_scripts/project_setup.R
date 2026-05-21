@@ -1,9 +1,9 @@
 .libPaths("./software/R_4.4/")
-reinstall = FALSE
+reinstall = TRUE
 if (reinstall){
   install.packages("renv")
   renv::init(bioconductor = TRUE)
-  install.packages("Seurat")
+  renv::install("Seurat", type = "binary")
   renv::install("devtools")
   BiocManager::install("DropletUtils")
   BiocManager::install("demuxmix")
@@ -36,6 +36,10 @@ if (reinstall){
   renv::install("writexl")
   
   renv::install("speckle")
+  renv::install("SingleR")
+  renv::install("celldex")
+  renv::install("msigdbr")
+  renv::install("metap")
 }
 
 renv::snapshot()

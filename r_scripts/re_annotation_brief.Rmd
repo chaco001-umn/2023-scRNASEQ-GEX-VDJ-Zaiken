@@ -1,0 +1,112 @@
+---
+title: "reannotation"
+author: "Jeremy Chacón"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    toc_depth: 3
+    number_sections: true
+    theme: lumen
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warnings = FALSE)
+library(dplyr)
+library(readr)
+```
+
+# Overview
+
+1. **concern** not clearly defined cell-level annotations in some tissues' clusters
+2. **method** ran singleR using two databases to re-generate cell predictions
+3. **method** ran scType with augmented immune + tissue databases to
+4. **result** previous assumption of immune-cells only was masking accurate cell type ID
+5. **result** with better databases, clear contamination of some tissues
+5. **outcome** consider whether to remove cells marked as epithelial and restart
+
+
+# Methods
+
+When looking at UMAPs or other charts, cell clustering seemed good, and some reasonable gene markers appeared in different clusters with certain common cell label predictions.
+
+However, some clusters, especially in colon, appeared to be mixes of cell types (by sctype), despite being tight clusters. Also, some marker genes were not immediately clear as immune-related.
+
+Therefore, I did new cell type predictions using both a different method (singleR) and a different database with the existing method (scType). 
+
+For singleR, I used the immgen and mousernaseq references from celldex. 
+
+For scType, I concatenated the immune database with the database of the tissue type. 
+
+For each cell, the prediction with the max score, per method, was recorded. 
+
+For each cluster, the label with the greatest sum of scores over cells was recorded (following scType's approach).
+
+# Results
+
+## Cell-level alluvial plots {.tabset}
+
+Alluvial plots were made that show the discrepancy between cell-level predictions.
+
+Here, two are shown. The first is the original sctype predictions (using immune system only) vs. the combined sctype predictions (concatenating the immune system and tissue-specific databases). Especially in colon and small intestine, we see a large change in predictions. Less so in other tissues.
+
+The second alluvial plot shows the reasonably consistency between the augmented scType prediction and each singleR predictions.
+
+```{r results="asis"}
+tissues = c("colon","liver","small_intestine","spleen")
+for (tissue in tissues){
+  cat(paste0("### ", tissue, " {.tabset}\n\n"))
+  cat(paste0("#### sctype comparison\n\n"))
+
+  cat(paste0("![](../output/plots/re_annotation/", tissue,
+             "_alluvial_sctype_im_vs_combined.png)\n\n"))
+  
+  cat(paste0("#### sctype vs singleR\n\n"))
+
+  cat(paste0("![](../output/plots/re_annotation/", tissue,
+             "_alluvial_sctype_singleR.png)\n\n"))
+
+}
+```
+
+## Cluster-level annotations on UMAPs {.tabset}
+
+For each previously-defined cluster, the cell label prediction with the largest summed score, for each new algorithm/database, was determined. These three predictions were concatenated and shown on these UMAPs. From this, one can see the severe contamination in colon and small intestine and, to a lesser degree, spleen.
+
+```{r results="asis"}
+tissues = c("colon","liver","small_intestine","spleen")
+for (tissue in tissues){
+  cat(paste0("### ", tissue, "\n\n"))
+
+  cat(paste0("![](../output/plots/re_annotation/", tissue,
+             "_umap_newlabels.png)\n\n"))
+  
+}
+```
+
+## ADT heatmaps with new cell predictions {.tabset}
+
+A heatmap of the normalized ADT counts was produced, like before. However this time it is annotated with the combined sctype prediction per cell. I reduced some of these predictions to a single category to make it easier to visualize. 
+
+```{r results="asis"}
+tissues = c("colon","liver","small_intestine","spleen")
+for (tissue in tissues){
+  cat(paste0("### ", tissue, "\n\n"))
+
+  cat(paste0("![](../output/plots/re_annotation/", tissue,
+             "_ADT_heatmap_with_collapsed_sctype.png)\n\n"))
+  
+}
+```
+
+
+
+# Next Steps:
+
+There are a few possible directions to take.
+
+1) Keep the data as-is, and focus on the clusters annotated as immune-related
+2) Keep the data as-is, but increase clustering resolution to better sort out cancer clusters
+3) Remove the cells predicted to be epithelial / cancer and begin from this counts matrix again

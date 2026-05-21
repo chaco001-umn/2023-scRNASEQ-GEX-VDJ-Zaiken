@@ -43,7 +43,7 @@ treatments_from_samples = function(sample_name){
     sample_name == "TotalSeq-C0308" ~ "cGVHD-4",
   )
 }
-trt_colors = list(treatment = c("BMOnly" = "blue", "cGVHD" = "green"))
+trt_colors = list(treatment = c("BMOnly" = "blue", "aGVHD" = "green"))
 
 category_colors <- c("TotalSeq-C0301" = "#E41A1C",  # Red
                      "TotalSeq-C0302" = "#377EB8",  # Blue
